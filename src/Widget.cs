@@ -96,6 +96,7 @@ namespace UsageWidget
             foldButton.Click += (_, __) => FoldToTray();
             closeButton.Click += (_, __) => Close();
             Controls.AddRange(new Control[] { gaugeOptions, refreshButton, resetsButton, settingsButton, foldButton, closeButton });
+            trayCharacterTimer.Tick += (_, __) => AdvanceTrayCharacter();
             ApplySkin();
             ReadSubscriptions();
             LoadSnapshots();
@@ -144,6 +145,7 @@ namespace UsageWidget
             mascotTimer.Dispose();
             tip.Dispose();
             DisposeTray();
+            trayCharacterTimer.Dispose();
             menu.Dispose();
             DisposeFonts();
             base.OnFormClosed(e);

@@ -139,6 +139,8 @@ namespace UsageWidget
 
         private void DisposeTray()
         {
+            trayCharacterTimer.Stop();
+            trayCharacterStep = 0;
             if (trayRegistered)
             {
                 var data = NotificationData.For(trayOwner, TrayIconId);
@@ -161,23 +163,27 @@ namespace UsageWidget
             var summary = BuildTraySummary(now);
             var text = TrayTooltip(summary, now);
             var size = Math.Max(16, Pixels(16));
-            var key = size + ":" + string.Join("|", summary.Select(m => m.Key()));
             var window = Handle;
             if (trayRegistered && window != trayOwner) DisposeTray();
+            var face = TrayCharacterFrames[trayCharacterStep].Face;
+            var key = size + (CharacterTray ? ":character:" + face : ":bars:" + string.Join("|", summary.Select(m => m.Key())));
             var imageChanged = key != trayPaintKey || trayImage == null;
-            if (trayRegistered && !imageChanged && text == trayText) return true;
+            var textChanged = text != trayText;
+            if (trayRegistered && !imageChanged && !textChanged)
+            {
+                ScheduleTrayCharacter();
+                return true;
+            }
 
-            var image = imageChanged ? MakeTrayImage(size, summary) : trayImage;
-            var data = NotificationData.For(window, TrayIconId);
-            data.Flags |= 1 | 2 | 4 | 128; // Callback, icon, tooltip, standard tooltip in version 4.
-            data.Callback = TrayCallback;
-            data.Icon = image.Handle;
-            data.Tip = text;
+            var image = imageChanged ? (CharacterTray ? MakeTrayCharacterIcon(size, face) : MakeTrayImage(size, summary)) : trayImage;
+            var data = TrayNotification(window, image.Handle, text, imageChanged, textChanged, false);
             if (!trayRegistered || !ShellNotifyIcon(1, ref data))
             {
+                data = TrayNotification(window, image.Handle, text, true, true, true);
                 trayRegistered = ShellNotifyIcon(0, ref data);
                 if (!trayRegistered)
                 {
+                    trayCharacterTimer.Stop();
                     if (imageChanged) image.Dispose();
                     return false;
                 }
@@ -189,7 +195,22 @@ namespace UsageWidget
             trayImage = image;
             trayPaintKey = key;
             trayText = text;
+            ScheduleTrayCharacter();
             return true;
+        }
+
+        private static NotificationData TrayNotification(IntPtr window, IntPtr icon, string text,
+            bool imageChanged, bool textChanged, bool registering)
+        {
+            var data = NotificationData.For(window, TrayIconId);
+            data.Flags |= 128; // Keep the standard tooltip in version 4.
+            if (registering) data.Flags |= 1;
+            if (imageChanged) data.Flags |= 2;
+            if (textChanged) data.Flags |= 4;
+            data.Callback = TrayCallback;
+            data.Icon = icon;
+            data.Tip = text;
+            return data;
         }
 
         private bool HandleTrayMessage(ref Message message)
@@ -283,13 +304,18 @@ namespace UsageWidget
             {
                 g.Clear(Color.Transparent);
                 DrawTrayGraphic(g, new RectangleF(0, 0, size, size), summary);
-                var handle = bitmap.GetHicon();
-                try
-                {
-                    using (var draft = Icon.FromHandle(handle)) return (Icon)draft.Clone();
-                }
-                finally { DestroyIcon(handle); }
+                return CopyTrayIcon(bitmap);
             }
+        }
+
+        private static Icon CopyTrayIcon(Bitmap bitmap)
+        {
+            var handle = bitmap.GetHicon();
+            try
+            {
+                using (var draft = Icon.FromHandle(handle)) return (Icon)draft.Clone();
+            }
+            finally { DestroyIcon(handle); }
         }
 
         private static void DrawTrayGraphic(Graphics g, RectangleF bounds, TrayMeter[] summary)

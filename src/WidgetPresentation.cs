@@ -12,6 +12,7 @@ namespace UsageWidget
         public string Arrangement { get; set; }
         public string Skin { get; set; }
         public string MascotAccount { get; set; }
+        public string TrayAppearance { get; set; }
 
         public WindowPresentation()
         {
@@ -20,6 +21,7 @@ namespace UsageWidget
             Arrangement = "auto";
             Skin = "default";
             MascotAccount = "auto";
+            TrayAppearance = "bars";
         }
     }
 
@@ -66,6 +68,7 @@ namespace UsageWidget
                 if (value.Arrangement != "vertical" && value.Arrangement != "two") value.Arrangement = "auto";
                 if (value.Skin != "sd") value.Skin = "default";
                 if (string.IsNullOrWhiteSpace(value.MascotAccount)) value.MascotAccount = "auto";
+                if (value.TrayAppearance != "character") value.TrayAppearance = "bars";
                 return value;
             }
             catch (IOException) { }

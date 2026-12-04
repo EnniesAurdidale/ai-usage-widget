@@ -22,7 +22,7 @@ namespace UsageWidget
             private const int PageWidth = 394;
             private const int StandardPageHeight = 262;
             private const int DisplayPageHeight = 330;
-            private const int UpdatesPageHeight = 390;
+            private const int UpdatesPageHeight = 464;
             private const int BottomInset = 14;
             private readonly Widget widget;
             private readonly Panel side = new Panel();
@@ -249,7 +249,12 @@ namespace UsageWidget
                     () => widget.trayMode == TrayMode.Always ? 0 : 1,
                     i => widget.SetTrayMode(i == 0 ? TrayMode.Always : TrayMode.Folded));
 
-                AddLabel(page, "아이콘 예시와 막대 읽는 법", 18, 146);
+                AddLabel(page, "아이콘 모양", 18, 150);
+                Choices(page, new[] { "사용량 막대", "SD 캐릭터" }, 18, 178, 126,
+                    () => widget.CharacterTray ? 1 : 0,
+                    i => widget.SetTrayAppearance(i == 1 ? "character" : "bars"));
+
+                AddLabel(page, "막대 아이콘 예시와 읽는 법", 18, 218);
                 var values = new[] { 100d, 72d, 44d, 15d, 0d };
                 var example = widget.BuildTraySummary(Storage.Now).Select((meter, index) => new TrayMeter
                 {
@@ -257,12 +262,12 @@ namespace UsageWidget
                 }).ToArray();
                 iconGuide = new TrayIconGuide(example)
                 {
-                    Name = "tray-icon-guide", Bounds = new Rectangle(18, 173, TrayIconGuide.LogicalWidth, TrayIconGuide.LogicalHeight)
+                    Name = "tray-icon-guide", Bounds = new Rectangle(18, 247, TrayIconGuide.LogicalWidth, TrayIconGuide.LogicalHeight)
                 };
                 page.Controls.Add(iconGuide);
                 page.Controls.Add(new Label
                 {
-                    Name = "tray-meter-help", Location = new Point(18, 334), AutoSize = true,
+                    Name = "tray-meter-help", Location = new Point(18, 408), AutoSize = true,
                     MaximumSize = new Size(358, 0), ForeColor = SupportingText,
                     Text = "계정마다 5시간·주간 중 더 낮은 잔여율을 표시합니다." + Environment.NewLine +
                         "길수록 여유가 많습니다. 마우스를 올리면 비율이 보입니다."
