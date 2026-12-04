@@ -128,8 +128,8 @@ namespace UsageWidget
         {
             if (face == TrayFace.Smile)
             {
-                if (y == 11 && x >= 6 && x <= 9) return 'p';
-                if (y == 12 && (x == 7 || x == 8)) return 'B';
+                if (y == 11 && x >= 6 && x <= 9) return x == 6 || x == 9 ? 'p' : 'S';
+                if (y == 12 && (x == 7 || x == 8)) return 'p';
             }
             if (face != TrayFace.Ahead && (y == 8 || y == 9))
             {
