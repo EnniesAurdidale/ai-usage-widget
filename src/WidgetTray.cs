@@ -141,6 +141,7 @@ namespace UsageWidget
         {
             trayCharacterTimer.Stop();
             trayCharacterStep = 0;
+            trayCelebrating = false;
             if (trayRegistered)
             {
                 var data = NotificationData.For(trayOwner, TrayIconId);
@@ -159,23 +160,25 @@ namespace UsageWidget
         private bool UpdateTray()
         {
             if (closing || !ShouldShowTray) return false;
-            var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-            var summary = BuildTraySummary(now);
-            var text = TrayTooltip(summary, now);
+            var now = DateTimeOffset.UtcNow;
+            var seconds = now.ToUnixTimeSeconds();
+            var summary = BuildTraySummary(seconds);
+            var text = TrayTooltip(summary, seconds);
             var size = Math.Max(16, Pixels(16));
             var window = Handle;
             if (trayRegistered && window != trayOwner) DisposeTray();
-            var face = TrayCharacterFrames[trayCharacterStep].Face;
-            var key = size + (CharacterTray ? ":character:" + face : ":bars:" + string.Join("|", summary.Select(m => m.Key())));
+            var mood = CharacterTray ? CurrentMascotMood(now) : MascotMood.Relaxed;
+            var face = mood == MascotMood.Reset ? TrayFace.Ahead : TrayCharacterFrames[trayCharacterStep].Face;
+            var key = size + (CharacterTray ? ":character:" + mood + ":" + face : ":bars:" + string.Join("|", summary.Select(m => m.Key())));
             var imageChanged = key != trayPaintKey || trayImage == null;
             var textChanged = text != trayText;
             if (trayRegistered && !imageChanged && !textChanged)
             {
-                ScheduleTrayCharacter();
+                ScheduleTrayCharacter(now, mood);
                 return true;
             }
 
-            var image = imageChanged ? (CharacterTray ? MakeTrayCharacterIcon(size, face) : MakeTrayImage(size, summary)) : trayImage;
+            var image = imageChanged ? (CharacterTray ? MakeTrayCharacterIcon(size, face, mood) : MakeTrayImage(size, summary)) : trayImage;
             var data = TrayNotification(window, image.Handle, text, imageChanged, textChanged, false);
             if (!trayRegistered || !ShellNotifyIcon(1, ref data))
             {
@@ -195,7 +198,7 @@ namespace UsageWidget
             trayImage = image;
             trayPaintKey = key;
             trayText = text;
-            ScheduleTrayCharacter();
+            ScheduleTrayCharacter(now, mood);
             return true;
         }
 

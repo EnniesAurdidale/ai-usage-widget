@@ -43,6 +43,7 @@ namespace UsageWidget
             private Panel opacityFrame;
             private ListBox accounts;
             private TrayIconGuide iconGuide;
+            private Label iconGuideHeading, iconGuideHelp;
             private Label range;
             private Button save, overlayControl, passControl;
             private bool updatingOpacity;
@@ -252,9 +253,13 @@ namespace UsageWidget
                 AddLabel(page, "아이콘 모양", 18, 150);
                 Choices(page, new[] { "사용량 막대", "SD 캐릭터" }, 18, 178, 126,
                     () => widget.CharacterTray ? 1 : 0,
-                    i => widget.SetTrayAppearance(i == 1 ? "character" : "bars"));
+                    i =>
+                    {
+                        widget.SetTrayAppearance(i == 1 ? "character" : "bars");
+                        UpdateTrayIconHelp();
+                    });
 
-                AddLabel(page, "막대 아이콘 예시와 읽는 법", 18, 218);
+                iconGuideHeading = AddLabel(page, "", 18, 218);
                 var values = new[] { 100d, 72d, 44d, 15d, 0d };
                 var example = widget.BuildTraySummary(Storage.Now).Select((meter, index) => new TrayMeter
                 {
@@ -265,13 +270,25 @@ namespace UsageWidget
                     Name = "tray-icon-guide", Bounds = new Rectangle(18, 247, TrayIconGuide.LogicalWidth, TrayIconGuide.LogicalHeight)
                 };
                 page.Controls.Add(iconGuide);
-                page.Controls.Add(new Label
+                iconGuideHelp = new Label
                 {
                     Name = "tray-meter-help", Location = new Point(18, 408), AutoSize = true,
-                    MaximumSize = new Size(358, 0), ForeColor = SupportingText,
-                    Text = "계정마다 5시간·주간 중 더 낮은 잔여율을 표시합니다." + Environment.NewLine +
-                        "길수록 여유가 많습니다. 마우스를 올리면 비율이 보입니다."
-                });
+                    MaximumSize = new Size(358, 0), ForeColor = SupportingText
+                };
+                page.Controls.Add(iconGuideHelp);
+                UpdateTrayIconHelp();
+            }
+
+            private void UpdateTrayIconHelp()
+            {
+                var character = widget.CharacterTray;
+                iconGuideHeading.Text = character ? "SD 캐릭터 표정" : "막대 아이콘 예시와 읽는 법";
+                iconGuide.SetCharacterMode(character);
+                iconGuideHelp.Text = character ?
+                    "화면 탭에서 고른 기준 계정의 잔여율을 반영합니다." + Environment.NewLine +
+                    "마우스를 올리면 계정별 잔여율과 초기화 시간이 보입니다." :
+                    "계정마다 5시간·주간 중 더 낮은 잔여율을 표시합니다." + Environment.NewLine +
+                    "길수록 여유가 많습니다. 마우스를 올리면 비율이 보입니다.";
             }
 
             private void BuildAccounts(Panel page)

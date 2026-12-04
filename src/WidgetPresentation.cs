@@ -147,6 +147,7 @@ namespace UsageWidget
             mascotCelebrationUntil = DateTimeOffset.MinValue;
             mascotResetLabel = null;
             UpdateMascotUsage(DateTimeOffset.UtcNow);
+            if (CharacterTray) RefreshTrayVisibility();
             Invalidate();
         }
 

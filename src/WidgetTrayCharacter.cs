@@ -7,10 +7,11 @@ namespace UsageWidget
 {
     internal sealed partial class Widget
     {
-        private enum TrayFace { Ahead, Left, Right, Smile }
+        private enum TrayFace { Ahead, Left, Right }
 
         private readonly System.Windows.Forms.Timer trayCharacterTimer = new System.Windows.Forms.Timer();
         private int trayCharacterStep;
+        private bool trayCelebrating;
         private bool CharacterTray { get { return presentation.TrayAppearance == "character"; } }
 
         private static readonly TrayCharacterFrame[] TrayCharacterFrames =
@@ -20,8 +21,7 @@ namespace UsageWidget
             new TrayCharacterFrame(TrayFace.Ahead, 120),
             new TrayCharacterFrame(TrayFace.Right, 390),
             new TrayCharacterFrame(TrayFace.Left, 290),
-            new TrayCharacterFrame(TrayFace.Right, 290),
-            new TrayCharacterFrame(TrayFace.Smile, 1050)
+            new TrayCharacterFrame(TrayFace.Right, 290)
         };
 
         private struct TrayCharacterFrame
@@ -79,6 +79,7 @@ namespace UsageWidget
             }
             trayCharacterTimer.Stop();
             trayCharacterStep = 0;
+            trayCelebrating = false;
             if (ShouldShowTray && !UpdateTray())
             {
                 RestoreTrayControl();
@@ -86,12 +87,26 @@ namespace UsageWidget
             }
         }
 
-        private void ScheduleTrayCharacter()
+        private void ScheduleTrayCharacter(DateTimeOffset now, MascotMood mood)
         {
             if (!CharacterTray || !trayRegistered || closing)
             {
                 trayCharacterTimer.Stop();
                 return;
+            }
+            if (mood == MascotMood.Reset)
+            {
+                trayCelebrating = true;
+                trayCharacterStep = 0;
+                trayCharacterTimer.Stop();
+                trayCharacterTimer.Interval = Math.Max(1, (int)Math.Ceiling((mascotCelebrationUntil - now).TotalMilliseconds));
+                trayCharacterTimer.Start();
+                return;
+            }
+            if (trayCelebrating)
+            {
+                trayCelebrating = false;
+                trayCharacterTimer.Stop();
             }
             if (trayCharacterTimer.Enabled) return;
             trayCharacterTimer.Interval = TrayCharacterFrames[trayCharacterStep].Milliseconds;
@@ -102,43 +117,44 @@ namespace UsageWidget
         {
             trayCharacterTimer.Stop();
             if (!CharacterTray || !trayRegistered || closing || !ShouldShowTray) return;
-            trayCharacterStep = (trayCharacterStep + 1) % TrayCharacterFrames.Length;
+            if (!trayCelebrating) trayCharacterStep = (trayCharacterStep + 1) % TrayCharacterFrames.Length;
             UpdateTray();
         }
 
-        private static Icon MakeTrayCharacterIcon(int size, TrayFace face)
+        private static Icon MakeTrayCharacterIcon(int size, TrayFace face, MascotMood mood)
         {
-            using (var bitmap = MakeTrayCharacterBitmap(size, face)) return CopyTrayIcon(bitmap);
+            using (var bitmap = MakeTrayCharacterBitmap(size, face, mood)) return CopyTrayIcon(bitmap);
         }
 
-        private static Bitmap MakeTrayCharacterBitmap(int size, TrayFace face)
+        private static Bitmap MakeTrayCharacterBitmap(int size, TrayFace face, MascotMood mood)
         {
             var bitmap = new Bitmap(size, size, PixelFormat.Format32bppArgb);
             for (var y = 0; y < size; y++)
                 for (var x = 0; x < size; x++)
                 {
-                    var pixel = CharacterPixel(x * TrayCharacterSize / size, y * TrayCharacterSize / size, face);
+                    var pixel = CharacterPixel(x * TrayCharacterSize / size, y * TrayCharacterSize / size, face, mood);
                     Color color;
                     if (TrayFaceColors.TryGetValue(pixel, out color)) bitmap.SetPixel(x, y, color);
                 }
             return bitmap;
         }
 
-        private static char CharacterPixel(int x, int y, TrayFace face)
+        private static char CharacterPixel(int x, int y, TrayFace face, MascotMood mood)
         {
-            if (face == TrayFace.Smile)
+            if (mood == MascotMood.Focused && y == 7 && (x == 5 || x == 10)) return 'H';
+            if (mood != MascotMood.Relaxed)
             {
                 if (y == 11 && x >= 6 && x <= 9) return x == 6 || x == 9 ? 'p' : 'S';
                 if (y == 12 && (x == 7 || x == 8)) return 'p';
             }
-            if (face != TrayFace.Ahead && (y == 8 || y == 9))
+            if ((mood == MascotMood.Reset || face != TrayFace.Ahead) && (y == 8 || y == 9))
             {
                 var eye = x >= 9 ? x - 9 : x - 4;
                 if (eye >= 0 && eye < 3)
                 {
+                    if (mood == MascotMood.Reset) return (y == 8 ? "SES" : "ESE")[eye];
                     if (face == TrayFace.Left) return (y == 8 ? "EES" : "EWW")[eye];
-                    if (face == TrayFace.Right) return (y == 8 ? "SEE" : "WWE")[eye];
-                    return (y == 8 ? "SES" : "ESE")[eye];
+                    return (y == 8 ? "SEE" : "WWE")[eye];
                 }
             }
             return TrayFacePixels[y][x];

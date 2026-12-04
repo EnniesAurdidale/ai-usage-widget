@@ -107,10 +107,11 @@ namespace UsageWidget
             mascotTimer.Tick += (_, __) => UpdateMascotAnimation();
             repaint.Tick += (_, __) =>
             {
-                if (Visible && WindowState != FormWindowState.Minimized)
+                var visible = Visible && WindowState != FormWindowState.Minimized;
+                if ((visible && SdSkin) || (CharacterTray && ShouldShowTray)) UpdateMascotUsage(DateTimeOffset.UtcNow);
+                if (visible)
                 {
                     if (refreshMinutes > 0) RefreshPublicResets();
-                    if (SdSkin) UpdateMascotUsage(DateTimeOffset.UtcNow);
                     Invalidate();
                 }
                 if (resetTracker != null) resetTracker.Tick();

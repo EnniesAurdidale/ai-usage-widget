@@ -15,6 +15,7 @@ namespace UsageWidget
             internal const int LogicalHeight = 154;
             private const int LineHeight = 15;
             private readonly TrayMeter[] example;
+            private bool characterMode;
             internal Color ConnectorColor = ActionBorder;
 
             internal TrayIconGuide(TrayMeter[] example)
@@ -23,10 +24,17 @@ namespace UsageWidget
                 BackColor = Card;
                 TabStop = false;
                 AccessibleRole = AccessibleRole.Graphic;
-                AccessibleName = "알림 영역 아이콘 예시";
-                AccessibleDescription = "막대는 왼쪽부터 " +
-                    string.Join(", ", example.Select(meter => string.Join(" ", ServiceLines(meter.Name)))) + " 순서입니다.";
+                SetCharacterMode(false);
                 SetStyle(ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            }
+
+            internal void SetCharacterMode(bool enabled)
+            {
+                characterMode = enabled;
+                AccessibleName = enabled ? "SD 캐릭터 표정 예시" : "알림 영역 막대 아이콘 예시";
+                AccessibleDescription = enabled ? "기준 계정의 잔여율로 여유와 집중을 구분합니다. 한도 초기화가 확인되면 미소를 짓습니다." :
+                    "막대는 왼쪽부터 " + string.Join(", ", example.Select(meter => string.Join(" ", ServiceLines(meter.Name)))) + " 순서입니다.";
+                Invalidate();
             }
 
             protected override void OnPaint(PaintEventArgs e)
@@ -36,6 +44,11 @@ namespace UsageWidget
                 g.ScaleTransform(ClientSize.Width / (float)LogicalWidth, ClientSize.Height / (float)LogicalHeight);
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+                if (characterMode)
+                {
+                    DrawCharacterExamples(g);
+                    return;
+                }
                 const int iconSize = 72;
                 var enlarged = new RectangleF((LogicalWidth - iconSize) / 2f, 4, iconSize, iconSize);
                 DrawTrayGraphic(g, new RectangleF(8, 12, 16, 16), example);
@@ -61,6 +74,26 @@ namespace UsageWidget
                                 new RectangleF(width * i, 109 + LineHeight * row, width, LineHeight), 2);
                     }
                 }
+            }
+
+            private static void DrawCharacterExamples(Graphics g)
+            {
+                var moods = new[] { MascotMood.Relaxed, MascotMood.Focused, MascotMood.Reset };
+                var titles = new[] { "여유", "집중", "리셋" };
+                var labels = new[] { MascotLowPercent + "% 이상", MascotLowPercent + "% 미만", "초기화 확인" };
+                var width = LogicalWidth / (float)moods.Length;
+                const int iconSize = 64;
+                g.InterpolationMode = InterpolationMode.NearestNeighbor;
+                g.PixelOffsetMode = PixelOffsetMode.Half;
+                using (var title = WidgetFonts.BoldText(15))
+                using (var caption = WidgetFonts.BoldText(12))
+                    for (var i = 0; i < moods.Length; i++)
+                    {
+                        using (var art = MakeTrayCharacterBitmap(iconSize, TrayFace.Ahead, moods[i]))
+                            g.DrawImage(art, new RectangleF(width * i + (width - iconSize) / 2, 13, iconSize, iconSize));
+                        DrawAligned(g, titles[i], title, Foreground, new RectangleF(width * i, 86, width, 26));
+                        DrawAligned(g, labels[i], caption, SupportingText, new RectangleF(width * i, 112, width, 20));
+                    }
             }
 
             private static string[] ServiceLines(string name)
