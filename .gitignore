@@ -1,0 +1,29 @@
+# Build outputs, dependency caches, and the original local screenshot.
+/dist/
+/obj/
+/Preview.png
+/assets/sd-mascot.png
+.vs/
+*.user
+*.suo
+*.exe
+*.dll
+*.pdb
+*.nupkg
+*.zip
+
+# Local settings, usage snapshots, browser profiles, and credentials.
+/*.json
+.env
+.env.*
+auth.json
+.credentials.json
+.git-credentials
+live-providers.json
+custom-subscriptions.json
+statusline-*.json
+PersonalUsageWidget/
+linked-accounts/
+web-accounts/
+*.pfx
+*.pem
