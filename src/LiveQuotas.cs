@@ -218,7 +218,10 @@ namespace UsageWidget
 
         private static Snapshot ReadUsage(string executable, string args, CancellationToken token)
         {
-            using (var process = new OwnedProcess(executable, args, Storage.DirectoryPath))
+            // agy's background updater launches `agy --version` in a new console, which Windows Terminal
+            // tries to host and then reports as an error when the job ends; skip it for these quiet reads.
+            using (var process = new OwnedProcess(executable, args, Storage.DirectoryPath,
+                "AGY_CLI_DISABLE_AUTO_UPDATE", "true"))
             using (token.Register(process.Stop))
             {
                 process.Input.Close();
