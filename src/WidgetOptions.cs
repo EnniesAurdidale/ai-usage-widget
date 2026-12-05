@@ -154,7 +154,7 @@ namespace UsageWidget
                     () => Array.IndexOf(layouts, widget.presentation.Arrangement), i => widget.SetArrangement(layouts[i]));
                 var skins = new[] { "default", "sd" };
                 AddLabel(page, "스킨", 18, 148);
-                Choices(page, new[] { "기본", "SD 미소녀" }, 18, 175, 108,
+                Choices(page, new[] { "기본", "SD 캐릭터" }, 18, 175, 108,
                     () => Array.IndexOf(skins, widget.presentation.Skin), i =>
                     {
                         widget.SetSkin(skins[i]);
