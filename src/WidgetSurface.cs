@@ -378,8 +378,8 @@ namespace UsageWidget
             using (var format = StringFormat.GenericTypographic)
                 statusWidth = Math.Min(84, 1 + (int)Math.Ceiling(g.MeasureString(status, secondary, int.MaxValue, format).Width));
             var statusX = x + width - 10 - statusWidth;
-            using (var dot = new SolidBrush(accent)) g.FillEllipse(dot, x + 14, y + 16, 7, 7);
-            DrawText(g, displayName, label, Foreground, x + 27, y + 10, statusX - x - 31);
+            DrawProviderGlyph(g, GlyphFor(item, name), accent, x + 18.5f, y + 19.5f);
+            DrawText(g, displayName, label, Foreground, x + 30, y + 10, statusX - x - 34);
             DrawText(g, status, secondary, historical ? Low : SupportingText, statusX, y + 13, statusWidth);
             if (saved != null || item.Detail != null)
             {
