@@ -356,7 +356,7 @@ namespace UsageWidget
             var name = item.DisplayName ?? (item.Row.Label == "Gemini" ? "Gemini CLI" : item.Row.Label);
             var displayName = SmallUi && name == "Claude CLI · Pro" ? "Claude Pro" :
                 SmallUi && name == "Gemini 데스크톱" ? "Gemini 앱" : name;
-            var accent = ProviderColor(name);
+            var accent = ProviderColor(item.DefaultName ?? name);
             var tile = new RectangleF(x + .5f, y + .5f, width - 1, CardHeight - 1);
             var contentWidth = width - MeterInset * 2;
             var columnWidth = (contentWidth - CardGap) / 2;

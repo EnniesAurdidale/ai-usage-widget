@@ -9,7 +9,7 @@ namespace UsageWidget
 {
     internal sealed partial class Widget
     {
-        private enum OptionsPage { Display, Overlay, Updates, Accounts }
+        private enum OptionsPage { Display, Cards, Overlay, Updates, Accounts }
 
         private void ShowOptions(OptionsPage page)
         {
@@ -23,11 +23,12 @@ namespace UsageWidget
             private const int StandardPageHeight = 262;
             private const int DisplayPageHeight = 330;
             private const int UpdatesPageHeight = 464;
+            private const int CardsPageHeight = 344;
             private const int BottomInset = 14;
             private readonly Widget widget;
             private readonly Panel side = new Panel();
-            private readonly Panel[] pages = new Panel[4];
-            private readonly Button[] navigation = new Button[4];
+            private readonly Panel[] pages = new Panel[5];
+            private readonly Button[] navigation = new Button[5];
             private readonly HeaderAction close = new HeaderAction(HeaderGlyph.Close, "설정 닫기");
             private readonly Font body = WidgetFonts.BoldText(10.5f, GraphicsUnit.Point);
             private readonly Font section = WidgetFonts.BoldText(10.5f, GraphicsUnit.Point);
@@ -41,7 +42,9 @@ namespace UsageWidget
                 ForeColor = Foreground
             };
             private Panel opacityFrame;
-            private ListBox accounts;
+            private ListBox accounts, cardList;
+            private TextBox cardName;
+            private Button cardUp, cardDown, cardRename, cardDefaultName;
             private TrayIconGuide iconGuide;
             private Label iconGuideHeading, iconGuideHelp;
             private Label range;
@@ -80,7 +83,7 @@ namespace UsageWidget
                 side.Bounds = new Rectangle(12, 54, 130, StandardPageHeight);
                 side.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left;
                 Controls.Add(side);
-                var names = new[] { "화면", "오버레이", "갱신 · 아이콘", "계정 및 연결" };
+                var names = new[] { "화면", "카드 이름 · 순서", "오버레이", "갱신 · 아이콘", "계정 및 연결" };
                 for (var i = 0; i < pages.Length; i++)
                 {
                     var page = (OptionsPage)i;
@@ -88,12 +91,14 @@ namespace UsageWidget
                     navigation[i].TextAlign = ContentAlignment.MiddleLeft;
                     navigation[i].Padding = new Padding(8, 0, 1, 0);
                     var height = page == OptionsPage.Display ? DisplayPageHeight :
-                        page == OptionsPage.Updates ? UpdatesPageHeight : StandardPageHeight;
+                        page == OptionsPage.Updates ? UpdatesPageHeight :
+                        page == OptionsPage.Cards ? CardsPageHeight : StandardPageHeight;
                     pages[i] = new Panel { BackColor = Card, Bounds = new Rectangle(154, 54, PageWidth, height), Visible = false };
                     Controls.Add(pages[i]);
                 }
 
                 BuildDisplay(pages[(int)OptionsPage.Display]);
+                BuildCards(pages[(int)OptionsPage.Cards]);
                 BuildOverlay(pages[(int)OptionsPage.Overlay]);
                 BuildUpdates(pages[(int)OptionsPage.Updates]);
                 BuildAccounts(pages[(int)OptionsPage.Accounts]);
@@ -113,6 +118,7 @@ namespace UsageWidget
                 amount.Parent.BackColor = amount.BackColor = colors.Window;
                 mascotAccount.BackColor = colors.PanelTop;
                 accounts.BackColor = colors.Window;
+                cardList.BackColor = cardName.BackColor = colors.Window;
                 iconGuide.BackColor = colors.Panel;
                 iconGuide.ConnectorColor = colors.Action;
                 Invalidate(true);
@@ -139,6 +145,7 @@ namespace UsageWidget
                 }
                 AcceptButton = current == OptionsPage.Overlay ? save : null;
                 if (current == OptionsPage.Display) LoadMascotAccounts();
+                if (current == OptionsPage.Cards) LoadCards(null);
                 SyncOverlayButtons();
             }
 
@@ -188,6 +195,101 @@ namespace UsageWidget
                 mascotAccount.Items.AddRange(choices.ToArray());
                 mascotAccount.SelectedIndex = index;
                 mascotAccount.EndUpdate();
+            }
+
+            private void BuildCards(Panel page)
+            {
+                AddLabel(page, "카드 순서", 18, 10);
+                cardList = new ListBox
+                {
+                    Name = "card-list", Bounds = new Rectangle(18, 38, 250, 170), AccessibleName = "사용량 카드 순서",
+                    BackColor = Surface, ForeColor = Foreground, BorderStyle = BorderStyle.FixedSingle,
+                    IntegralHeight = false
+                };
+                page.Controls.Add(cardList);
+                cardUp = ButtonAt(page, "위로", 276, 38, 100, () => MoveCard(-1));
+                cardDown = ButtonAt(page, "아래로", 276, 76, 100, () => MoveCard(1));
+                ButtonAt(page, "기본 순서", 276, 176, 100, () =>
+                {
+                    var selected = SelectedCard();
+                    if (widget.ResetCardOrder()) LoadCards(selected == null ? null : selected.Key);
+                });
+
+                AddLabel(page, "선택한 카드 이름", 18, 222);
+                cardName = new TextBox
+                {
+                    Name = "card-name", AccessibleName = "선택한 카드 이름", MaxLength = MaximumCardNameLength,
+                    BackColor = Surface, ForeColor = Foreground, BorderStyle = BorderStyle.FixedSingle
+                };
+                cardName.SetBounds(18, 252, 250, 28);
+                cardName.KeyDown += (_, e) =>
+                {
+                    if (e.KeyCode != Keys.Enter) return;
+                    e.SuppressKeyPress = true;
+                    RenameCard(cardName.Text);
+                };
+                page.Controls.Add(cardName);
+                cardRename = ButtonAt(page, "이름 적용", 276, 250, 100, () => RenameCard(cardName.Text));
+                cardDefaultName = ButtonAt(page, "기본 이름", 276, 290, 100, () => RenameCard(""));
+                page.Controls.Add(new Label
+                {
+                    Text = "비워 두고 적용해도 기본 이름으로 돌아갑니다.", AutoSize = true,
+                    MaximumSize = new Size(250, 0), ForeColor = SupportingText, Location = new Point(18, 292)
+                });
+                cardList.SelectedIndexChanged += (_, __) => SyncCardControls();
+                LoadCards(null);
+            }
+
+            private CardChoice SelectedCard()
+            {
+                return cardList.SelectedItem as CardChoice;
+            }
+
+            private void LoadCards(string selectKey)
+            {
+                var current = SelectedCard();
+                var key = selectKey ?? (current == null ? null : current.Key);
+                var choices = widget.CardChoices();
+                cardList.BeginUpdate();
+                cardList.Items.Clear();
+                cardList.Items.AddRange(choices.ToArray());
+                var index = choices.FindIndex(choice => choice.Key == key);
+                cardList.SelectedIndex = cardList.Items.Count == 0 ? -1 : Math.Max(0, index);
+                cardList.EndUpdate();
+                SyncCardControls();
+            }
+
+            private void SyncCardControls()
+            {
+                var selected = SelectedCard();
+                var index = cardList.SelectedIndex;
+                cardUp.Enabled = selected != null && index > 0;
+                cardDown.Enabled = selected != null && index < cardList.Items.Count - 1;
+                cardName.Enabled = cardRename.Enabled = selected != null;
+                cardDefaultName.Enabled = selected != null && selected.Name != selected.DefaultName;
+                cardName.Text = selected == null ? "" : selected.Name;
+            }
+
+            private void MoveCard(int offset)
+            {
+                var selected = SelectedCard();
+                var index = cardList.SelectedIndex;
+                var target = index + offset;
+                if (selected == null || target < 0 || target >= cardList.Items.Count) return;
+                var keys = cardList.Items.Cast<CardChoice>().Select(choice => choice.Key).ToList();
+                keys.RemoveAt(index);
+                keys.Insert(target, selected.Key);
+                if (widget.SetCardOrder(keys)) LoadCards(selected.Key);
+                cardList.Focus();
+            }
+
+            private void RenameCard(string name)
+            {
+                var selected = SelectedCard();
+                if (selected == null) return;
+                var trimmed = (name ?? "").Trim();
+                if (widget.SetCardName(selected.Key, trimmed == selected.DefaultName ? "" : trimmed))
+                    LoadCards(selected.Key);
             }
 
             private void BuildOverlay(Panel page)

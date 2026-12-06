@@ -488,7 +488,7 @@ namespace UsageWidget
                     waitingForDesktop || antigravityShared == null ?
                         "Antigravity의 Claude·GPT 공용 한도입니다. 앱의 View Usage 화면에서도 읽을 수 있습니다." : null);
             AddSubscriptionRows(list);
-            rows = list;
+            rows = ApplyCardLayout(list);
             UpdateMascotUsage(DateTimeOffset.UtcNow);
             if (WindowState != FormWindowState.Minimized)
             {
@@ -568,6 +568,7 @@ namespace UsageWidget
             internal string Status;
             internal string Detail;
             internal string DisplayName, FirstCaption, SecondCaption;
+            internal string Key, DefaultName;
             internal string MeterSource;
             internal bool Custom;
         }

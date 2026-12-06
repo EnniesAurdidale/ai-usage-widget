@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
@@ -13,9 +15,13 @@ namespace UsageWidget
         public string Skin { get; set; }
         public string MascotAccount { get; set; }
         public string TrayAppearance { get; set; }
+        public List<string> CardOrder { get; set; }
+        public Dictionary<string, string> CardNames { get; set; }
 
         public WindowPresentation()
         {
+            CardOrder = new List<string>();
+            CardNames = new Dictionary<string, string>();
             Transparency = 15;
             UiSize = "medium";
             Arrangement = "auto";
@@ -69,6 +75,11 @@ namespace UsageWidget
                 if (value.Skin != "sd") value.Skin = "default";
                 if (string.IsNullOrWhiteSpace(value.MascotAccount)) value.MascotAccount = "auto";
                 if (value.TrayAppearance != "character") value.TrayAppearance = "bars";
+                value.CardOrder = (value.CardOrder ?? new List<string>())
+                    .Where(key => !string.IsNullOrEmpty(key)).Distinct().ToList();
+                value.CardNames = value.CardNames == null ? new Dictionary<string, string>() :
+                    value.CardNames.Where(entry => !string.IsNullOrEmpty(entry.Key) && !string.IsNullOrWhiteSpace(entry.Value))
+                        .ToDictionary(entry => entry.Key, entry => entry.Value.Trim());
                 return value;
             }
             catch (IOException) { }
