@@ -17,11 +17,13 @@ namespace UsageWidget
         public string TrayAppearance { get; set; }
         public List<string> CardOrder { get; set; }
         public Dictionary<string, string> CardNames { get; set; }
+        public List<string> HiddenCards { get; set; }
 
         public WindowPresentation()
         {
             CardOrder = new List<string>();
             CardNames = new Dictionary<string, string>();
+            HiddenCards = new List<string>();
             Transparency = 15;
             UiSize = "medium";
             Arrangement = "auto";
@@ -76,6 +78,8 @@ namespace UsageWidget
                 if (string.IsNullOrWhiteSpace(value.MascotAccount)) value.MascotAccount = "auto";
                 if (value.TrayAppearance != "character") value.TrayAppearance = "bars";
                 value.CardOrder = (value.CardOrder ?? new List<string>())
+                    .Where(key => !string.IsNullOrEmpty(key)).Distinct().ToList();
+                value.HiddenCards = (value.HiddenCards ?? new List<string>())
                     .Where(key => !string.IsNullOrEmpty(key)).Distinct().ToList();
                 value.CardNames = value.CardNames == null ? new Dictionary<string, string>() :
                     value.CardNames.Where(entry => !string.IsNullOrEmpty(entry.Key) && !string.IsNullOrWhiteSpace(entry.Value))

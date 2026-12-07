@@ -44,7 +44,7 @@ namespace UsageWidget
             private Panel opacityFrame;
             private ListBox accounts, cardList;
             private TextBox cardName;
-            private Button cardUp, cardDown, cardRename, cardDefaultName;
+            private Button cardUp, cardDown, cardHide, cardRename, cardDefaultName;
             private TrayIconGuide iconGuide;
             private Label iconGuideHeading, iconGuideHelp;
             private Label range;
@@ -209,6 +209,7 @@ namespace UsageWidget
                 page.Controls.Add(cardList);
                 cardUp = ButtonAt(page, "위로", 276, 38, 100, () => MoveCard(-1));
                 cardDown = ButtonAt(page, "아래로", 276, 76, 100, () => MoveCard(1));
+                cardHide = ButtonAt(page, "숨기기", 276, 126, 100, ToggleCardHidden);
                 ButtonAt(page, "기본 순서", 276, 176, 100, () =>
                 {
                     var selected = SelectedCard();
@@ -267,6 +268,8 @@ namespace UsageWidget
                 cardDown.Enabled = selected != null && index < cardList.Items.Count - 1;
                 cardName.Enabled = cardRename.Enabled = selected != null;
                 cardDefaultName.Enabled = selected != null && selected.Name != selected.DefaultName;
+                cardHide.Enabled = selected != null;
+                cardHide.Text = selected != null && selected.Hidden ? "다시 표시" : "숨기기";
                 cardName.Text = selected == null ? "" : selected.Name;
             }
 
@@ -280,6 +283,13 @@ namespace UsageWidget
                 keys.RemoveAt(index);
                 keys.Insert(target, selected.Key);
                 if (widget.SetCardOrder(keys)) LoadCards(selected.Key);
+                cardList.Focus();
+            }
+
+            private void ToggleCardHidden()
+            {
+                var selected = SelectedCard();
+                if (selected != null && widget.SetCardHidden(selected.Key, !selected.Hidden)) LoadCards(selected.Key);
                 cardList.Focus();
             }
 

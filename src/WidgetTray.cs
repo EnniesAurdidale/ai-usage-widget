@@ -245,17 +245,19 @@ namespace UsageWidget
             var sharedFromCli = gemini != null && gemini.Rows.Any(IsAntigravityShared);
             var showDesktopShared = PreferDesktopShared(sharedFromCli);
             var hasCliGemini = gemini != null && gemini.Rows.Any(entry => entry != null && !IsAntigravityShared(entry));
+            var geminiKey = hasCliGemini ? "Gemini CLI" : "Gemini 데스크톱";
+            var keys = new[] { "Codex", "Claude CLI · Pro", "Claude Ultra", geminiKey, Quotas.AntigravitySharedLabel };
             return new[]
             {
                 Meter(TrayName("Codex", "Codex"), codex, codexDetail, now),
                 Meter(TrayName("Claude CLI · Pro", "Claude Code Pro"), claude, claudeDetail, now),
                 Meter(TrayName("Claude Ultra", "Claude Code Ultra"), claudeUltra, ultraDetail, now),
-                Meter(TrayName(hasCliGemini ? "Gemini CLI" : "Gemini 데스크톱", "Gemini"),
+                Meter(TrayName(geminiKey, "Gemini"),
                     hasCliGemini ? gemini : geminiDesktop, hasCliGemini ? geminiDetail : null, now,
                     entry => !IsAntigravityShared(entry)),
                 Meter(TrayName(Quotas.AntigravitySharedLabel, "Gemini 외부 모델"), showDesktopShared ? antigravityShared : gemini,
                     showDesktopShared ? null : geminiDetail, now, IsAntigravityShared)
-            };
+            }.Where((meter, index) => !IsCardHidden(keys[index])).ToArray();
         }
 
         private TrayMeter Meter(string name, Snapshot snapshot, string detail, long now, Func<QuotaRow, bool> filter = null)

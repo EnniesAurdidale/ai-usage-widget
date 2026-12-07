@@ -7,21 +7,25 @@ namespace UsageWidget
     internal sealed partial class Widget
     {
         private const int MaximumCardNameLength = 30;
+        private List<DisplayRow> allCards = new List<DisplayRow>();
 
         private sealed class CardChoice
         {
             internal readonly string Key, DefaultName, Name;
+            internal readonly bool Hidden;
 
-            internal CardChoice(string key, string defaultName, string name)
+            internal CardChoice(string key, string defaultName, string name, bool hidden)
             {
                 Key = key;
                 DefaultName = defaultName;
                 Name = name;
+                Hidden = hidden;
             }
 
             public override string ToString()
             {
-                return Name == DefaultName ? Name : Name + "  (기본 " + DefaultName + ")";
+                var text = Name == DefaultName ? Name : Name + "  (기본 " + DefaultName + ")";
+                return Hidden ? text + "  · 숨김" : text;
             }
         }
 
@@ -52,17 +56,40 @@ namespace UsageWidget
                 item.DisplayName = CustomCardName(item.Key) ?? item.DisplayName;
             }
             var order = presentation.CardOrder;
-            return list.Select((item, index) => new { item, index, place = order.IndexOf(item.Key) })
+            allCards = list.Select((item, index) => new { item, index, place = order.IndexOf(item.Key) })
                 .OrderBy(entry => entry.place < 0 ? int.MaxValue : entry.place)
                 .ThenBy(entry => entry.index)
                 .Select(entry => entry.item).ToList();
+            return allCards.Where(item => !IsCardHidden(item.Key)).ToList();
+        }
+
+        private bool IsCardHidden(string key)
+        {
+            return key != null && presentation.HiddenCards.Contains(key);
+        }
+
+        private bool SetCardHidden(string key, bool hidden)
+        {
+            if (IsCardHidden(key) == hidden) return true;
+            var previous = presentation.HiddenCards;
+            presentation.HiddenCards = hidden ? previous.Concat(new[] { key }).ToList() :
+                previous.Where(entry => entry != key).ToList();
+            if (!SavePresentation())
+            {
+                presentation.HiddenCards = previous;
+                return false;
+            }
+            RebuildRows();
+            Invalidate();
+            return true;
         }
 
         private List<CardChoice> CardChoices()
         {
             var seen = new HashSet<string>();
-            return rows.Where(item => seen.Add(item.Key))
-                .Select(item => new CardChoice(item.Key, item.DefaultName, CustomCardName(item.Key) ?? item.DefaultName))
+            return allCards.Where(item => seen.Add(item.Key))
+                .Select(item => new CardChoice(item.Key, item.DefaultName, CustomCardName(item.Key) ?? item.DefaultName,
+                    IsCardHidden(item.Key)))
                 .ToList();
         }
 
