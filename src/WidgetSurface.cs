@@ -173,9 +173,17 @@ namespace UsageWidget
             SavePosition();
         }
 
+        // In the SD skin the character keeps a card-sized slot whenever there are two or more columns,
+        // so it stays visible even when the cards fill every column.
+        private bool HasMascotSlot(int columns)
+        {
+            return SdSkin && (columns >= 2 || rows.Count % columns != 0);
+        }
+
         private int CardsHeight(int columns)
         {
-            var bands = Math.Max(1, (rows.Count + columns - 1) / columns);
+            var slots = rows.Count + (HasMascotSlot(columns) ? 1 : 0);
+            var bands = Math.Max(1, (slots + columns - 1) / columns);
             return bands * (CardHeight + CardGap) - CardGap;
         }
 
@@ -335,7 +343,7 @@ namespace UsageWidget
                     DrawCard(g, rows[i], Inset + i % columns * (width + CardGap), y, width, now);
             }
             var mascotY = topOfCards + rows.Count / columns * (CardHeight + CardGap);
-            var mascotTileVisible = SdSkin && rows.Count % columns != 0 && mascotY >= header && mascotY + CardHeight <= header + page;
+            var mascotTileVisible = HasMascotSlot(columns) && mascotY >= header && mascotY + CardHeight <= header + page;
             if (mascotTileVisible)
                 DrawMascotTile(g, new RectangleF(Inset + (columns - 1) * (width + CardGap) + .5f, mascotY + .5f,
                     width - 1, CardHeight - 1), now);
